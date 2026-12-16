@@ -92,26 +92,27 @@ export function signUp(db: DB, body: Record<string, unknown>) {
     db.prepare('INSERT INTO user_roles (user_id, role, department_id) VALUES (?, ?, ?)').run(id, role, dept.id);
     audit(db, null, id, 'signed_up', null, { kind, role, department: dept.id });
   })();
-  return { token: signToken({ sub: id, roles: [role] }), roles: [role] };
+  return { token: signToken({ sub: id, roles: [role] }, 0), roles: [role] };
 }
 
 /** Email + password; or, where allowed (dev/tests), the demo-profile id + PIN. */
 export function logIn(db: DB, body: Record<string, unknown>, allowPinLogin: boolean) {
   let user: { id: string } | undefined;
   if (typeof body.email === 'string') {
-    const u = db.prepare('SELECT id, password_hash FROM users WHERE lower(email) = ?').get(body.email.trim().toLowerCase()) as
-      | { id: string; password_hash: string | null }
+    const u = db.prepare('SELECT id, password_hash, token_version FROM users WHERE lower(email) = ?').get(body.email.trim().toLowerCase()) as
+      | { id: string; password_hash: string | null; token_version: number }
       | undefined;
     if (u?.password_hash && typeof body.password === 'string' && bcrypt.compareSync(body.password, u.password_hash)) user = u;
     if (!user) throw new HttpError(401, 'Wrong email or password');
   } else {
     if (!allowPinLogin) throw new HttpError(401, 'Log in with email and password');
-    const u = db.prepare('SELECT id, pin_hash FROM users WHERE id = ?').get(body.userId) as { id: string; pin_hash: string } | undefined;
+    const u = db.prepare('SELECT id, pin_hash, token_version FROM users WHERE id = ?').get(body.userId) as { id: string; pin_hash: string; token_version: number } | undefined;
     if (u && typeof body.pin === 'string' && bcrypt.compareSync(body.pin, u.pin_hash)) user = u;
     if (!user) throw new HttpError(401, 'Wrong PIN');
   }
   const roles = rolesOf(db, user.id);
-  return { token: signToken({ sub: user.id, roles }), roles };
+  const version = db.prepare('SELECT token_version FROM users WHERE id = ?').pluck().get(user.id) as number;
+  return { token: signToken({ sub: user.id, roles }, version), roles };
 }
 
 // ---------- connections: a student adds a teacher; the teacher accepts ----------
@@ -137,6 +138,10 @@ export function accountRoutes(db: DB, opts: { wrap: Wrap; allowPinLogin: boolean
   r.get('/departments', (_req, res) => res.json(db.prepare('SELECT id, name FROM departments ORDER BY name').all()));
   r.post('/auth/signup', opts.limit, wrap((req, res) => res.status(201).json(signUp(db, req.body ?? {}))));
   r.post('/auth/login', opts.limit, wrap((req, res) => res.json(logIn(db, req.body ?? {}, opts.allowPinLogin))));
+  r.post('/auth/logout', requireAuth, wrap((req, res) => {
+    db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(req.user!.sub);
+    res.json({ ok: true });
+  }));
   r.get('/me', requireAuth, wrap((req, res) => res.json(meOf(db, req.user!.sub))));
 
   r.get('/admin/staff-to-verify', requireAuth, requireRole('admin'), wrap((req, res) => {
@@ -158,7 +163,7 @@ export function accountRoutes(db: DB, opts: { wrap: Wrap; allowPinLogin: boolean
     const staff = db.prepare("SELECT id FROM users WHERE id = ? AND kind = 'staff'").get(req.params.id) as { id: string } | undefined;
     if (!staff) throw new HttpError(404, 'Staff account not found');
     db.transaction(() => {
-      db.prepare('UPDATE users SET designation_status = ? WHERE id = ?').run(status, staff.id);
+      db.prepare('UPDATE users SET designation_status = ?, token_version = token_version + 1 WHERE id = ?').run(status, staff.id);
       audit(db, null, req.user!.sub, status === 'verified' ? 'designation_verified' : 'designation_rejected', null, { userId: staff.id });
     })();
     res.json({ ok: true, id: staff.id, designationStatus: status });
