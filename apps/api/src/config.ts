@@ -29,4 +29,12 @@ export const config = {
   localRpcUrl: process.env.CHAIN_RPC_URL || 'http://127.0.0.1:8545',
   amoyRpcUrl: process.env.AMOY_RPC_URL || 'https://rpc-amoy.polygon.technology',
   amoyPrivateKey: process.env.AMOY_PRIVATE_KEY || '',
+  groq: {
+    apiKey: process.env.GROQ_API_KEY || '',
+    model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+    enabled: process.env.GROQ_ENABLED !== '0',
+    baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
+    maxInputChars: Number(process.env.GROQ_MAX_INPUT_CHARS || 4000),
+    maxOutputTokens: Number(process.env.GROQ_MAX_OUTPUT_TOKENS || 300),
+  },
 };

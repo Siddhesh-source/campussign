@@ -7,11 +7,12 @@ import { auditLog, batchApprove, colleagues, createDelegation, endDelegation, my
 import type { DB } from './db.js';
 import { requireAuth, requireRole } from './auth.js';
 import { HttpError } from './errors.js';
-import { addComment, amendRequest, canView, decide, getDetail, inbox, listAll, listComments, listMine, listTypes, reopenRequest, resubmitRequest, submitRequest } from './workflow.js';
+import { addComment, amendRequest, canView, decide, getDetail, inbox, listAll, listComments, listMine, listTypes, reopenRequest, resubmitRequest, submitRequest, withdrawRequest } from './workflow.js';
 import { resetDemo } from './demo.js';
 import { issuerKey } from './keys.js';
 import { rateLimit } from './ratelimit.js';
 import { chainInfo, history, pdfPath, revocationInfo, revocationList, revokeRequest, sealInfo, sealRequest, verifyHash, verifyRef, type Services } from './seal.js';
+import { GroqAssistant } from './assist.js';
 
 type Handler = (req: Request, res: Response) => unknown;
 const wrap = (fn: Handler) => async (req: Request, res: Response, next: NextFunction) => {
@@ -24,11 +25,31 @@ const wrap = (fn: Handler) => async (req: Request, res: Response, next: NextFunc
 
 export function workflowRoutes(db: DB, svc: Services) {
   const r = Router();
+  const assistant = new GroqAssistant(db);
   const verifyLimit = rateLimit({ max: svc.verifyRateLimit ?? 60, windowMs: 60_000 });
   const detail = (id: string) => ({ ...getDetail(db, id), seal: sealInfo(db, svc, id), revocation: revocationInfo(db, id) });
 
   r.get('/request-types', (_req, res) => res.json(listTypes(db)));
   r.get('/issuer-public-key', wrap(async (_req, res) => res.json({ publicKey: (await issuerKey(db)).publicKey })));
+
+  r.post('/assist/draft', requireAuth, requireRole('student'), wrap(async (req, res) => {
+    res.json(await assistant.draft(req.user!.sub, typeof req.body?.text === 'string' ? req.body.text : ''));
+  }));
+
+  r.post('/assist/brief/:id', requireAuth, requireRole(...APPROVER_ROLES, 'admin'), wrap(async (req, res) => {
+    if (!canView(db, req.user!.sub, req.user!.roles, req.params.id)) throw new HttpError(403, 'Not your request');
+    const request = getDetail(db, req.params.id);
+    const context = JSON.stringify({
+      type: request.typeName,
+      form: request.form,
+      status: request.status,
+      version: request.version,
+      lastComment: request.lastComment,
+      amendment: request.amendment,
+      timeline: request.timeline.map((s) => ({ role: s.roleLabel, decision: s.decision, comment: s.comment, version: s.version })),
+    });
+    res.json(await assistant.brief(req.user!.sub, req.params.id, context));
+  }));
 
   r.post('/requests', requireAuth, requireRole('student'), wrap((req, res) => {
     const id = submitRequest(db, req.user!.sub, req.body?.type, req.body?.form, req.body?.attachments, req.body?.recipientId, req.body?.chain, {
@@ -57,6 +78,11 @@ export function workflowRoutes(db: DB, svc: Services) {
 
   r.post('/requests/:id/resubmit', requireAuth, requireRole('student'), wrap((req, res) => {
     resubmitRequest(db, req.user!.sub, req.params.id, req.body?.form, req.body?.attachments);
+    res.json(detail(req.params.id));
+  }));
+
+  r.post('/requests/:id/withdraw', requireAuth, requireRole('student'), wrap((req, res) => {
+    withdrawRequest(db, req.user!.sub, req.params.id, req.body?.reason);
     res.json(detail(req.params.id));
   }));
 

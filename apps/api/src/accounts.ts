@@ -83,11 +83,11 @@ export function signUp(db: DB, body: Record<string, unknown>) {
     (kind === 'student' ? [str(body.year, 20), dept.name].filter(Boolean).join(', ') : `${ROLE_LABEL[role]}, ${dept.name}`);
   db.transaction(() => {
     db.prepare(
-      `INSERT INTO users (id, name, title, department_id, pin_hash, email, password_hash, kind, phone, employee_id, roll_no, year, bio, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO users (id, name, title, department_id, pin_hash, email, password_hash, kind, phone, employee_id, roll_no, year, bio, created_at, designation_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       id, name, title, dept.id, bcrypt.hashSync(body.pin as string, 8), email, bcrypt.hashSync(body.password as string, 10), kind,
-      str(body.phone, 20), str(body.employeeId, 40), str(body.rollNo, 40), str(body.year, 20), str(body.bio, 500), new Date().toISOString(),
+      str(body.phone, 20), str(body.employeeId, 40), str(body.rollNo, 40), str(body.year, 20), str(body.bio, 500), new Date().toISOString(), kind === 'staff' ? 'pending_verification' : 'verified',
     );
     db.prepare('INSERT INTO user_roles (user_id, role, department_id) VALUES (?, ?, ?)').run(id, role, dept.id);
     audit(db, null, id, 'signed_up', null, { kind, role, department: dept.id });
@@ -138,6 +138,31 @@ export function accountRoutes(db: DB, opts: { wrap: Wrap; allowPinLogin: boolean
   r.post('/auth/signup', opts.limit, wrap((req, res) => res.status(201).json(signUp(db, req.body ?? {}))));
   r.post('/auth/login', opts.limit, wrap((req, res) => res.json(logIn(db, req.body ?? {}, opts.allowPinLogin))));
   r.get('/me', requireAuth, wrap((req, res) => res.json(meOf(db, req.user!.sub))));
+
+  r.get('/admin/staff-to-verify', requireAuth, requireRole('admin'), wrap((req, res) => {
+    const rows = db.prepare(
+      `SELECT u.id, u.name, u.email, u.title, u.kind, u.created_at AS createdAt,
+              u.designation_status AS designationStatus, d.id AS departmentId, d.name AS department,
+              GROUP_CONCAT(r.role) AS roles
+         FROM users u JOIN departments d ON d.id = u.department_id
+         JOIN user_roles r ON r.user_id = u.id
+        WHERE u.kind = 'staff' AND u.designation_status = 'pending_verification'
+        GROUP BY u.id ORDER BY u.created_at ASC`,
+    ).all() as Record<string, unknown>[];
+    res.json(rows.map((row) => ({ ...row, roles: String(row.roles ?? '').split(',').filter(Boolean) })));
+  }));
+
+  r.post('/admin/staff/:id/verification', requireAuth, requireRole('admin'), wrap((req, res) => {
+    const status = req.body?.status === 'verified' || req.body?.status === 'rejected' ? req.body.status : null;
+    if (!status) throw new HttpError(400, 'Status must be verified or rejected');
+    const staff = db.prepare("SELECT id FROM users WHERE id = ? AND kind = 'staff'").get(req.params.id) as { id: string } | undefined;
+    if (!staff) throw new HttpError(404, 'Staff account not found');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET designation_status = ? WHERE id = ?').run(status, staff.id);
+      audit(db, null, req.user!.sub, status === 'verified' ? 'designation_verified' : 'designation_rejected', null, { userId: staff.id });
+    })();
+    res.json({ ok: true, id: staff.id, designationStatus: status });
+  }));
   r.put('/me', requireAuth, wrap((req, res) => {
     const b = req.body ?? {};
     const name = b.name === undefined ? undefined : str(b.name, 80);

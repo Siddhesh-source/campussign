@@ -192,8 +192,9 @@ export function resolveRole(db: DB, role: Role, departmentId: string, studentId?
   const connected = studentId
     ? (db
         .prepare(
-          `SELECT r.user_id FROM user_roles r JOIN connections c ON c.staff_id = r.user_id AND c.student_id = ? AND c.status = 'accepted'
-            WHERE r.role = ? AND r.department_id = ? ORDER BY c.responded_at DESC LIMIT 1`,
+          `SELECT r.user_id FROM user_roles r JOIN users u ON u.id = r.user_id
+            JOIN connections c ON c.staff_id = r.user_id AND c.student_id = ? AND c.status = 'accepted'
+            WHERE r.role = ? AND r.department_id = ? AND u.designation_status = 'verified' ORDER BY c.responded_at DESC LIMIT 1`,
         )
         .pluck()
         .get(studentId, role, departmentId) as string | undefined)
@@ -201,7 +202,7 @@ export function resolveRole(db: DB, role: Role, departmentId: string, studentId?
   const id =
     connected ??
     (db
-      .prepare('SELECT r.user_id FROM user_roles r JOIN users u ON u.id = r.user_id WHERE r.role = ? AND r.department_id = ? ORDER BY u.created_at DESC, r.rowid DESC LIMIT 1')
+      .prepare("SELECT r.user_id FROM user_roles r JOIN users u ON u.id = r.user_id WHERE r.role = ? AND r.department_id = ? AND (u.kind = 'student' OR u.designation_status = 'verified') ORDER BY u.created_at DESC, r.rowid DESC LIMIT 1")
       .pluck()
       .get(role, departmentId) as string | undefined);
   if (!id) throw new HttpError(422, `No ${ROLE_LABEL[role]} is set up for this department`);
@@ -560,6 +561,21 @@ export function reopenRequest(db: DB, userId: string, requestId: string, reason:
     db.prepare("UPDATE requests SET status = 'returned', updated_at = ? WHERE id = ?").run(now(), req.id);
     audit(db, req.id, userId, 'reopened', req.current_version, { role, reason: note });
     notify(db, req.student_id, 'reopened', `Reopened: ${titleOf(db, req.id, req.current_version)}`, `${user.name} (${ROLE_LABEL[role]}) reopened your rejected request: "${note}"\nEdit it and resubmit.\n\n${link(`/requests/${req.id}`)}`, req.id);
+  })();
+}
+
+/** A student can withdraw an in-review or returned request before it is signed. */
+export function withdrawRequest(db: DB, studentId: string, requestId: string, reason: unknown) {
+  const req = getRow(db, requestId);
+  if (req.student_id !== studentId) throw new HttpError(403, 'Only the student can withdraw this request');
+  if (req.status !== 'in_review' && req.status !== 'returned') throw new HttpError(409, 'Only an in-review or returned request can be withdrawn');
+  if (typeof reason !== 'string' || !reason.trim()) throw new HttpError(400, 'Give a reason for withdrawing the request');
+  const note = reason.trim().slice(0, 500);
+  const at = now();
+  db.transaction(() => {
+    db.prepare("UPDATE approvals SET decision = 'cancelled' WHERE request_id = ? AND decision IN ('pending', 'waiting')").run(req.id);
+    db.prepare("UPDATE requests SET status = 'withdrawn', updated_at = ? WHERE id = ? AND status IN ('in_review', 'returned')").run(at, req.id);
+    audit(db, req.id, studentId, 'withdrawn', req.current_version, { reason: note });
   })();
 }
 
