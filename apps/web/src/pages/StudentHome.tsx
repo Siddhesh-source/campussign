@@ -10,7 +10,7 @@ import { ago, fmtDate, useLive } from '../lib/hooks';
 type Filter = 'all' | 'active' | 'action' | 'sealed' | 'closed';
 const GROUP: Record<RequestStatus, Exclude<Filter, 'all'>> = {
   in_review: 'active', approved: 'active', sealing: 'active', amending: 'active',
-  returned: 'action', sealed: 'sealed', rejected: 'closed', revoked: 'closed',
+  returned: 'action', sealed: 'sealed', rejected: 'closed', revoked: 'closed', withdrawn: 'closed',
 };
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
