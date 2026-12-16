@@ -7,6 +7,8 @@ import { HttpError } from './errors.js';
 import { canView } from './workflow.js';
 
 export const ALLOWED: Record<string, string> = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg' };
+export const MAX_BATCH_FILES = 10;
+export const MAX_BATCH_BYTES = 20 * 1024 * 1024;
 
 /** Store an uploaded file (raw body) for a student. It stays unlinked until a submit / resubmit / amend claims it. */
 export function saveUpload(db: DB, storageDir: string, ownerId: string, mime: string, rawName: string, body: Buffer): AttachmentInfo {
@@ -28,6 +30,27 @@ export function saveUpload(db: DB, storageDir: string, ownerId: string, mime: st
     id, ownerId, name, type, body.length, sha256, file, new Date().toISOString(),
   );
   return { id, name, mime: type, size: body.length, sha256, version: 0 };
+}
+
+/** Batch upload with per-file results. A failed item never rolls back successful items. */
+export function saveBatchUploads(db: DB, storageDir: string, ownerId: string, input: unknown) {
+  if (!Array.isArray(input) || !input.length || input.length > MAX_BATCH_FILES) throw new HttpError(400, `Pick between 1 and ${MAX_BATCH_FILES} files`);
+  const total = input.reduce((sum, item) => sum + (item && typeof item === 'object' && typeof (item as { data?: unknown }).data === 'string' ? Buffer.byteLength((item as { data: string }).data, 'base64') : 0), 0);
+  if (total > MAX_BATCH_BYTES) throw new HttpError(413, 'The batch is too large (max 20 MB)');
+  return input.map((item, index) => {
+    try {
+      const file = item as { name?: unknown; mime?: unknown; data?: unknown };
+      if (typeof file.data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(file.data)) throw new HttpError(400, 'Invalid base64 file data');
+      const body = Buffer.from(file.data, 'base64');
+      const mime = typeof file.mime === 'string' ? file.mime : '';
+      const before = sha256Hex(body);
+      const existing = db.prepare('SELECT id, name, mime, size, sha256 FROM attachments WHERE owner_id = ? AND request_id IS NULL AND sha256 = ? ORDER BY created_at LIMIT 1').get(ownerId, before) as AttachmentInfo | undefined;
+      const document = existing ? { ...existing, version: 0 } : saveUpload(db, storageDir, ownerId, mime, typeof file.name === 'string' ? file.name : '', body);
+      return { index, ok: true, duplicate: !!existing, document };
+    } catch (error) {
+      return { index, ok: false, error: error instanceof HttpError ? error.message : 'Upload failed' };
+    }
+  });
 }
 
 /** File for download: the uploader, or anyone who can see the request it is attached to. */

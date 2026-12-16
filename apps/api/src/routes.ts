@@ -1,7 +1,7 @@
 import { ledgerStatus } from './ledger.js';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { APPROVER_ROLES } from '@plc/shared';
-import { ALLOWED, attachmentFor, saveUpload } from './attachments.js';
+import { ALLOWED, attachmentFor, saveBatchUploads, saveUpload } from './attachments.js';
 import { TEMPLATES, generateTemplate, type Person } from './templates.js';
 import { auditLog, batchApprove, colleagues, createDelegation, endDelegation, myDelegations, outbox, runSla, staffDashboard, stats } from './ops.js';
 import type { DB } from './db.js';
@@ -147,6 +147,9 @@ export function workflowRoutes(db: DB, svc: Services) {
     express.raw({ type: Object.keys(ALLOWED), limit: `${svc.maxUploadMb ?? 5}mb` }),
     wrap((req, res) => res.status(201).json(saveUpload(db, svc.storageDir, req.user!.sub, req.headers['content-type'] ?? '', String(req.headers['x-filename'] ?? ''), req.body as Buffer))),
   );
+  r.post('/attachments/batch', requireAuth, requireRole('student'), express.json({ limit: '32mb' }), wrap((req, res) => {
+    res.status(207).json(saveBatchUploads(db, svc.storageDir, req.user!.sub, req.body?.files));
+  }));
   r.get('/attachments/:id', requireAuth, wrap((req, res) => {
     const a = attachmentFor(db, req.user!.sub, req.user!.roles, req.params.id);
     res.type(a.mime).download(a.path, a.name);

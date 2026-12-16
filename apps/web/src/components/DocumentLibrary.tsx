@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react';
 import type { LibraryDocument } from '@plc/shared';
-import { api, uploadFile } from '../lib/api';
+import { api, uploadFiles } from '../lib/api';
 import { toast } from './ui';
 import { Icon } from './Icon';
 
@@ -31,17 +31,16 @@ export function DocumentLibrary({
   async function add(files: File[]) {
     const ok = files.filter((f) => ACCEPT.includes(f.type));
     if (ok.length < files.length) toast('Only PDF, PNG or JPG files');
-    setBusy((n) => n + ok.length);
+    setBusy(ok.length);
     const added: string[] = [];
-    for (const f of ok) {
-      try {
-        added.push((await uploadFile<{ id: string }>(f)).id);
-      } catch (e) {
-        toast(`${f.name}: ${(e as Error).message}`);
-      } finally {
-        setBusy((n) => n - 1);
+    try {
+      const results = await uploadFiles<{ index: number; ok: boolean; error?: string; duplicate?: boolean; document?: { id: string } }>(ok);
+      for (const result of results) {
+        if (result.ok && result.document) added.push(result.document.id);
+        else toast(`${ok[result.index]?.name ?? 'File'}: ${result.error ?? 'Upload failed'}`);
       }
-    }
+    } catch (e) { toast((e as Error).message); }
+    finally { setBusy(0); }
     if (added.length) onSelect([...selected, ...added]);
     onChanged();
   }
