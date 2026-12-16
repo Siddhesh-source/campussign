@@ -38,6 +38,7 @@ export async function setup(opts: { rpcUrl?: string; chain?: (db: ReturnType<typ
   const as = (id: string) => ({
     get: (url: string) => request(app).get(url).set('Authorization', `Bearer ${tokens[id]}`),
     post: (url: string, body: object = {}) => request(app).post(url).set('Authorization', `Bearer ${tokens[id]}`).send(body),
+    put: (url: string, body: object = {}) => request(app).put(url).set('Authorization', `Bearer ${tokens[id]}`).send(body),
   });
 
   /** Decide the single pending inbox item for this user on this request. */
