@@ -14,6 +14,8 @@ import { rateLimit } from './ratelimit.js';
 import { chainInfo, history, pdfPath, revocationInfo, revocationList, revokeRequest, sealInfo, sealRequest, verifyHash, verifyRef, type Services } from './seal.js';
 import { GroqAssistant } from './assist.js';
 import { auditPacket, auditTrail } from './audit-trail.js';
+import { cleanForm, getType } from './workflow.js';
+import { routePreview } from './policy.js';
 
 type Handler = (req: Request, res: Response) => unknown;
 const wrap = (fn: Handler) => async (req: Request, res: Response, next: NextFunction) => {
@@ -50,6 +52,14 @@ export function workflowRoutes(db: DB, svc: Services) {
       timeline: request.timeline.map((s) => ({ role: s.roleLabel, decision: s.decision, comment: s.comment, version: s.version })),
     });
     res.json(await assistant.brief(req.user!.sub, req.params.id, context));
+  }));
+
+  r.post('/route-preview', requireAuth, requireRole('student'), wrap((req, res) => {
+    const type = getType(db, typeof req.body?.type === 'string' ? req.body.type : '');
+    if (type.code === 'custom' || type.code === 'sign_document') throw new HttpError(400, 'This request uses a selected signer route');
+    const form = cleanForm(type.fields, req.body?.form);
+    const preview = routePreview(db, type.code, form);
+    res.json({ type: type.code, warnings: preview.warnings, route: preview.steps.map((step) => ({ step: step.stepNo, role: step.role, label: step.label ?? null })) });
   }));
 
   r.post('/requests', requireAuth, requireRole('student'), wrap((req, res) => {

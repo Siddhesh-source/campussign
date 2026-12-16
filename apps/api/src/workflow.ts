@@ -8,6 +8,7 @@ import type { DB } from './db.js';
 import { HttpError } from './errors.js';
 import { issuerKey } from './keys.js';
 import { link, notify } from './notify.js';
+import { evaluatePolicy } from './policy.js';
 
 type Form = Record<string, string | number>;
 
@@ -307,7 +308,9 @@ export function submitRequest(
   const form = cleanForm(type.fields, input);
   const plan = type.code === 'sign_document' ? signingPlan(db, studentId, type.fields, signing?.signers, signing?.fields) : null;
   const custom: Step[] | null = type.code === 'custom' ? customChain(type.fields, chain) : (plan?.steps ?? null);
-  const steps: Step[] = custom ?? type.steps;
+  const baseSteps: Step[] = custom ?? type.steps;
+  const policy = custom ? { steps: baseSteps, warnings: [] } : evaluatePolicy(baseSteps, form);
+  const steps: Step[] = policy.steps;
   // The document being signed: the first attachment, which must be a PDF when it carries signature boxes.
   let signDoc: { sha256: string } | null = null;
   if (plan) {
@@ -357,7 +360,7 @@ export function submitRequest(
       for (const f of plan.signFields) box.run(req.id, docId, f.step, plan.steps[f.step - 1].role, f.page, f.x, f.y, f.w, f.h);
     }
     askToApprove(db, createRound(db, req, steps), req.id, 1);
-    audit(db, req.id, studentId, 'submitted', 1, { type: type.code, attachments: files });
+    audit(db, req.id, studentId, 'submitted', 1, { type: type.code, attachments: files, policyWarnings: policy.warnings.map((warning) => warning.code) });
     return req.id;
   })();
 }
