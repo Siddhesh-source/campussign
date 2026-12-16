@@ -2,7 +2,7 @@
 
 Nov 16, 2026 · Group No. 15 · Blockchain Presentation
 
-Built deck: `out/deck.pptx` (PDF: `out/Group15_CampusSign_Blockchain.pdf`, previews in `out/previews/`). Source: `out/source/deck.py` and `out/source/slides_common.py`, theme "Public Record". This file is the words; the built deck is the look.
+Built deck: `out/deck.pptx` (export a PDF or slide images from it when needed; they are not kept in the repo). Source: `out/source/deck.py` and `out/source/slides_common.py`, theme "Public Record". This file is the words; the built deck is the look.
 
 ## Deck at a glance
 
@@ -155,7 +155,7 @@ Twelve slides tell one story: **a signature on paper cannot prove itself. A sign
 ```
 cd out
 python source/deck.py <full path>\deck.pptx
-powershell -File source/render.ps1 -Pptx <full path>\deck.pptx -OutDir <full path>\previews -Pdf <full path>\Group15_CampusSign_Blockchain.pdf
+powershell -File source/render.ps1 -Pptx <full path>\deck.pptx -OutDir <full path>\previews -Pdf <full path>\deck.pdf   (outputs are not committed)
 ```
 
 Needs python-pptx, PowerPoint (for the render) and the Public Sans and IBM Plex fonts (`source/getfonts.py`).

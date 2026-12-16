@@ -10,5 +10,5 @@ __pycache__/
 .gstack/
 
 # Filled forms and documents with personal data stay local
-FF_180_EDI-1_G-15.pdf
-Claude Code.pdf
+/*.pdf
+/*.png

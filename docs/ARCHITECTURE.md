@@ -9,7 +9,9 @@
 | `apps/web` | React + Vite + Tailwind, React Router; `/api` proxied to :4000 in dev |
 | `packages/shared` | Types, role labels, routing helpers; later canonical JSON, hashing, QR codec, verify precedence (used by API and browser) |
 | `contracts` | Solidity `DocumentRegistry`, compiled with solcjs (`scripts/compile.mjs`); `lib/index.ts` exports the artifact, `deployRegistry`, `startLocalNode`; Hardhat only runs the local node |
-| `docs` | Project memory for Claude |
+| `docs` | Project memory for Claude; plans in `LEVEL_UP.md` (improvements) and `AI_ASSIST.md` (zero-cost smart assist) |
+| `out` | Pitch deck: `deck.pptx` and the scripts that build it (`source/`). Exported PDFs and slide images are not kept in the repo |
+| `prompts.md`, `prompts-next.md` | Build prompts: 1–11 (done) and 12–25 (next phases) |
 | `deploy` | EC2 bootstrap, update and backup scripts, systemd units, Caddyfile (see `docs/DEPLOY_AWS.md`) |
 
 ## Stack

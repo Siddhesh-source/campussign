@@ -1,6 +1,6 @@
 # Design
 
-Follows the built deck, theme "Public Record" (`out/source/kit.py`, previews in `out/previews/`). Tokens live in `apps/web/tailwind.config.js`.
+Follows the built deck, theme "Public Record" (`out/source/kit.py`). Tokens live in `apps/web/tailwind.config.js`.
 
 | Token | Value | Use |
 | --- | --- | --- |
