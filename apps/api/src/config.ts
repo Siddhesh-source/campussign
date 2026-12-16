@@ -36,5 +36,7 @@ export const config = {
     baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
     maxInputChars: Number(process.env.GROQ_MAX_INPUT_CHARS || 4000),
     maxOutputTokens: Number(process.env.GROQ_MAX_OUTPUT_TOKENS || 300),
+    dailyRequestLimit: Number(process.env.GROQ_DAILY_REQUEST_LIMIT || 1000),
+    maxRetries: Math.min(Number(process.env.GROQ_MAX_RETRIES || 2), 3),
   },
 };

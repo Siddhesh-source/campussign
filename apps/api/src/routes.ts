@@ -170,6 +170,16 @@ export function workflowRoutes(db: DB, svc: Services) {
   // Admin: overview, impact, audit, emails, deadline check
   r.get('/admin/stats', requireAuth, requireRole('admin'), (_req, res) => res.json(stats(db)));
   r.get('/admin/ledger', requireAuth, requireRole('admin'), wrap(async (_req, res) => res.json(await ledgerStatus(db, svc.chain))));
+  r.get('/admin/assist-controls', requireAuth, requireRole('admin'), (_req, res) => {
+    const setting = (key: string, fallback = '0') => (db.prepare('SELECT value FROM assist_settings WHERE key = ?').pluck().get(key) as string | undefined) ?? fallback;
+    res.json({ killSwitch: setting('kill_switch') === '1', draft: setting('feature_draft', '1') !== '0', brief: setting('feature_brief', '1') !== '0' });
+  });
+  r.put('/admin/assist-controls', requireAuth, requireRole('admin'), (req, res) => {
+    const value = (key: string, fallback: boolean) => typeof req.body?.[key] === 'boolean' ? (req.body[key] ? '1' : '0') : fallback ? '1' : '0';
+    const write = db.prepare('INSERT INTO assist_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    write.run('kill_switch', value('killSwitch', false)); write.run('feature_draft', value('draft', true)); write.run('feature_brief', value('brief', true));
+    res.json({ ok: true });
+  });
   r.get('/admin/audit', requireAuth, requireRole('admin'), (req, res) => res.json(auditLog(db, Math.min(Number(req.query.limit) || 200, 1000), req.query.request ? String(req.query.request) : undefined)));
   r.get('/admin/emails', requireAuth, requireRole('admin'), (_req, res) => res.json(outbox(db)));
   r.post('/admin/run-sla', requireAuth, requireRole('admin'), (_req, res) => res.json(runSla(db, Date.now(), svc.slaMinutes ?? null)));
