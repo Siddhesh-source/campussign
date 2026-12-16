@@ -13,6 +13,7 @@ import { issuerKey } from './keys.js';
 import { rateLimit } from './ratelimit.js';
 import { chainInfo, history, pdfPath, revocationInfo, revocationList, revokeRequest, sealInfo, sealRequest, verifyHash, verifyRef, type Services } from './seal.js';
 import { GroqAssistant } from './assist.js';
+import { auditPacket, auditTrail } from './audit-trail.js';
 
 type Handler = (req: Request, res: Response) => unknown;
 const wrap = (fn: Handler) => async (req: Request, res: Response, next: NextFunction) => {
@@ -89,6 +90,15 @@ export function workflowRoutes(db: DB, svc: Services) {
   r.get('/requests/:id/history', requireAuth, wrap((req, res) => {
     if (!canView(db, req.user!.sub, req.user!.roles, req.params.id)) throw new HttpError(403, 'Not your request');
     res.json(history(db, svc, req.params.id));
+  }));
+
+  r.get('/requests/:id/audit-trail', requireAuth, requireRole(...APPROVER_ROLES, 'admin'), wrap(async (req, res) => {
+    res.json(await auditTrail(db, svc, req.user!.sub, req.user!.roles, req.params.id));
+  }));
+
+  r.get('/requests/:id/audit-packet', requireAuth, requireRole(...APPROVER_ROLES, 'admin'), wrap(async (req, res) => {
+    const packet = await auditPacket(db, svc, req.user!.sub, req.user!.roles, req.params.id);
+    res.type('application/json').setHeader('Content-Disposition', `attachment; filename="${req.params.id}-audit-packet.json"`).json(packet);
   }));
 
   r.post('/requests/:id/revoke', requireAuth, requireRole('hod', 'dean_sa'), wrap(async (req, res) => {
