@@ -2,7 +2,7 @@
 
 **CampusSign** turns signature-chasing paper forms in an Indian university into role-routed digital approvals, signed in one tap and verifiable on a blockchain. Tagline: *No queues. No paper. No forged signatures.*
 
-Sources of truth: `CampusSign — Project Overview.md`, `CampusSign — Pitch Deck Content (12 slides).md`, `out/deck.pptx` (previews in `out/previews/`). On visuals, the built deck wins.
+Sources of truth: `CampusSign — Project Overview.md`, `CampusSign — Pitch Deck Content (12 slides).md`, `out/deck.pptx` (theme in `out/source/kit.py`). On visuals, the built deck wins.
 
 ## Core workflow (must always work)
 
@@ -97,6 +97,10 @@ Riya's event permission is sealed; two days later the date and venue change.
 - **Issuing college ID on chain** (`COLLEGE_ID`), also in the QR pass and on the PDF.
 - **Admin:** Requests, **Impact** (approvals digitised, sheets, CO2e, trees, average time to sealed, average wait per role), **Audit log**, **Emails**.
 - **Email notifications** through an outbox; `log` by default, AWS SES by configuration (`docs/EMAIL_SES.md`).
+
+## Next
+
+Planned work is in `prompts-next.md` (prompts 12–25: trust fixes, zero-cost smart assist, everyday workflow, quality, larger upgrades), with reasons in `docs/LEVEL_UP.md`. **Budget is zero:** only free libraries and services. Smart assist (`docs/AI_ASSIST.md`) is rules, templates, OCR and search, with no language model, so it is not an "AI/LLM feature" below.
 
 ## Out of scope for v1
 

@@ -73,9 +73,16 @@ describe('sign up and log in', () => {
 });
 
 describe('live routing with new accounts', () => {
-  it('a newly signed-up HoD receives the next request in their department', async () => {
+  it('a newly signed-up HoD receives work only after Admin verification', async () => {
     const ctx = await setup();
-    const hod = (await signUp(ctx, staff('newhod@college.edu', 'hod'))).body.token;
+    const pending = await signUp(ctx, staff('newhod@college.edu', 'hod'));
+    const pendingToken = pending.body.token;
+    expect((await authed(ctx, pendingToken).get('/api/inbox')).body).toHaveLength(0);
+    const candidate = (await ctx.as('u_admin').get('/api/admin/staff-to-verify')).body.find((s: any) => s.email === 'newhod@college.edu');
+    expect(candidate).toMatchObject({ designationStatus: 'pending_verification', roles: ['hod'] });
+    expect((await ctx.as('u_admin').post(`/api/admin/staff/${candidate.id}/verification`, { status: 'verified' })).status).toBe(200);
+    expect((await authed(ctx, pendingToken).get('/api/inbox')).status).toBe(401);
+    const hod = (await request(ctx.app).post('/api/auth/login').send({ email: 'newhod@college.edu', password: 'secret12' })).body.token;
     const id = (await ctx.as('u_riya').post('/api/requests', { type: 'bonafide', form: { title: 'Visa' } })).body.id;
     const inbox = (await authed(ctx, hod).get('/api/inbox')).body;
     expect(inbox.map((i: any) => i.id)).toEqual([id]);

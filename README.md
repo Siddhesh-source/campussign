@@ -97,6 +97,8 @@ apps/web          Web app, verify page, offline gate app
 packages/shared   Types, QR pass format, signatures, verification logic
 contracts         DocumentRegistry contract
 deploy            Server setup scripts, systemd units, Caddy config
+docs              Architecture, trust and blockchain notes, roadmap
+out               Pitch deck and the scripts that build it
 ```
 
 ## Documentation
@@ -108,6 +110,7 @@ deploy            Server setup scripts, systemd units, Caddy config
 - [Offline gate check](docs/OFFLINE_GATE.md): how passes verify without internet
 - [Sign in place](docs/SIGN_IN_PLACE.md): signature boxes on any PDF
 - [Deploy on AWS](docs/DEPLOY_AWS.md) · [Email with AWS SES](docs/EMAIL_SES.md)
+- [Roadmap](docs/LEVEL_UP.md): planned improvements · [Smart assist](docs/AI_ASSIST.md): form filling, summaries and search without paid services
 
 ## Contributing
 

@@ -11,6 +11,10 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
   console.error('Set JWT_SECRET in production (any long random string).');
   process.exit(1);
 }
+if (process.env.NODE_ENV === 'production' && (!process.env.ISSUER_PRIVATE_KEY || !process.env.WALLET_SEED)) {
+  console.error('Set ISSUER_PRIVATE_KEY and WALLET_SEED in production; database secret fallback is disabled.');
+  process.exit(1);
+}
 
 const db = openDb(config.dbPath);
 if (!db.prepare('SELECT COUNT(*) FROM request_types').pluck().get()) seed(db);

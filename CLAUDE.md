@@ -1,6 +1,6 @@
 # CampusSign
 
-Before any task: read `docs/` (start with `docs/CONTEXT.md` and `docs/PROGRESS.md`) and the ground rules in `prompts.md`.
+Before any task: read `docs/` (start with `docs/CONTEXT.md` and `docs/PROGRESS.md`) and the ground rules in `prompts.md`. Next work: `prompts-next.md` (prompts 12–25, its own ground rules: zero budget, signatures stay verifiable).
 
 - Core workflow that must always work: submit → route by role → sign → seal → verify.
 - Scope: core v1 plus the operations features in `docs/CONTEXT.md` (attachments, SLA, delegation, no-dues, batch approve, impact, audit, email, open sign-up, student workspace, send to anyone). Anything under "Out of scope" needs the user's go-ahead.

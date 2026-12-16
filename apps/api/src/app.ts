@@ -10,8 +10,10 @@ import { rateLimit } from './ratelimit.js';
 import { configureLinks } from './notify.js';
 import type { Services } from './seal.js';
 import { config } from './config.js';
+import { configureAuth } from './auth.js';
 
 export function createApp(db: DB, services: Partial<Services> = {}) {
+  configureAuth(db);
   const svc: Services = {
     chain: null,
     storageDir: config.storageDir,

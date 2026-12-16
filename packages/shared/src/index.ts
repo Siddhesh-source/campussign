@@ -101,7 +101,7 @@ export function homeFor(roles: Role[]): string {
 
 // ---------- requests ----------
 
-export type RequestStatus = 'in_review' | 'approved' | 'rejected' | 'returned' | 'sealing' | 'sealed' | 'amending' | 'revoked';
+export type RequestStatus = 'in_review' | 'approved' | 'rejected' | 'returned' | 'withdrawn' | 'sealing' | 'sealed' | 'amending' | 'revoked';
 export type Decision = 'waiting' | 'pending' | 'approved' | 'rejected' | 'returned' | 'cancelled' | 'carried';
 
 export const STATUS_LABEL: Record<RequestStatus, string> = {
@@ -109,6 +109,7 @@ export const STATUS_LABEL: Record<RequestStatus, string> = {
   approved: 'Approved',
   rejected: 'Rejected',
   returned: 'Returned',
+  withdrawn: 'Withdrawn',
   sealing: 'Signing',
   sealed: 'Signed',
   amending: 'Amending',
