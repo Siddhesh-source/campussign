@@ -3,6 +3,9 @@ import type { DB } from './db.js';
 
 /** One secret that every user's wallet key is derived from: WALLET_SEED, or generated once and kept in the kv table. */
 function seed(db: DB): string {
+  if (process.env.NODE_ENV === 'production' && !process.env.WALLET_SEED) {
+    throw new Error('WALLET_SEED must be configured in production; database seed fallback is disabled');
+  }
   let s = process.env.WALLET_SEED || (db.prepare("SELECT value FROM kv WHERE key = 'wallet_seed'").pluck().get() as string | undefined);
   if (!s) {
     s = hexlify(randomBytes(32));
