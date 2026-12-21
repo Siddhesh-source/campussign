@@ -11,7 +11,7 @@
     "seed:demo": "tsx src/demo.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.1173.0",
+    "@aws-sdk/client-sesv2": "^3.1193.0",
     "@plc/contracts": "*",
     "@plc/shared": "*",
     "bcryptjs": "^2.4.3",
@@ -23,7 +23,7 @@
     "jsonwebtoken": "^9.0.2",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
-    "tsx": "^4.19.2",
+    "tsx": "^4.23.16",
     "zod": "^3.24.4"
   },
   "devDependencies": {
