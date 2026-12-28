@@ -11,19 +11,19 @@
     "seed:demo": "tsx src/demo.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.1173.0",
+    "@aws-sdk/client-sesv2": "^3.1197.0",
     "@plc/contracts": "*",
     "@plc/shared": "*",
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.8.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "ethers": "^6.13.5",
+    "ethers": "^6.18.0",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
-    "tsx": "^4.19.2",
+    "tsx": "^4.23.16",
     "zod": "^3.24.4"
   },
   "devDependencies": {
